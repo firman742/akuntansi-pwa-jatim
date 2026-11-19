@@ -187,6 +187,13 @@
                         </x-ui.button>
                     </a>
                 </div>
+                <div class="flex gap-3">
+                    <a href="{{ route('user.transactions.incomes.create-bulk') }}">
+                        <x-ui.button variant="primary" class="rounded-xl px-4 py-2">
+                            + Buat Transaksi Penerimaan Massal
+                        </x-ui.button>
+                    </a>
+                </div>
             </x-slot>
             <x-core.basic-tables.user.income-table :transactions="$transactions" />
         </x-core.basic-tables.core-table>

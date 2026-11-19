@@ -7,6 +7,7 @@ use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Helpers\CashBalanceHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AccountingUsers\Transactions\Incomes\StoreBulkIncomeRequest;
 use App\Http\Requests\AccountingUsers\Transactions\Incomes\StoreIncomeRequest;
 use App\Http\Requests\AccountingUsers\Transactions\Incomes\UpdateIncomeRequest;
 use App\Models\ChartOfAccount;
@@ -15,6 +16,7 @@ use App\Models\SubPeriod;
 use App\Models\Transaction;
 use App\Services\AccountingUsers\GoogleDriveService;
 use App\Services\AccountingUsers\Incomes\DeleteIncomeService;
+use App\Services\AccountingUsers\Incomes\StoreBulkIncomeService;
 use App\Services\AccountingUsers\Incomes\StoreIncomeService;
 use App\Services\AccountingUsers\Incomes\UpdateIncomeService;
 use Exception;
@@ -239,6 +241,93 @@ class IncomeController extends Controller
                 ->back()
                 ->withInput()
                 ->with('error', 'Terjadi kesalahan saat menyimpan transaksi penerimaan: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Show form for creating bulk income transactions.
+     *
+     * @return View
+     * @throws Exception
+     */
+    public function createBulk(): View
+    {
+        $userId = Auth::id();
+
+        $activePeriod = Period::query()
+            ->orderByDesc('start_date')
+            ->first();
+
+        if (! $activePeriod) {
+            throw new Exception('Anda tidak bisa melakukan transaksi karena tidak ada periode aktif.');
+        }
+
+        $selectedPeriodId = $activePeriod->id;
+
+        $subPeriods = SubPeriod::query()
+            ->where('period_id', $selectedPeriodId)
+            ->where('is_closed', false)
+            ->orderBy('start_date')
+            ->get();
+
+        $cashCoas = ChartOfAccount::query()
+            ->whereHas('userAccounts', function ($q) use ($userId) {
+                $q->where('user_id', $userId);
+            })
+            ->with(['coaBalances' => function ($q) use ($selectedPeriodId) {
+                $q->where('period_id', $selectedPeriodId);
+            }])
+            ->orderBy('code')
+            ->get()
+            ->map(function ($coa) {
+                $coaBalance = $coa->coaBalances->first();
+                return [
+                    'coa_id' => $coa->id,
+                    'coa_code' => $coa->code,
+                    'coa_name' => $coa->name,
+                    'remaining_balance' => $coaBalance ? $coaBalance->current_balance : 0,
+                ];
+            });
+
+        $incomeCoas = ChartOfAccount::query()
+            ->where('is_active', true)
+            ->orderBy('code', 'asc')
+            ->get();
+
+        return view(
+            'pages.menus.user.transactions.incomes.create-bulk',
+            compact(
+                'cashCoas',
+                'incomeCoas',
+                'subPeriods',
+                'selectedPeriodId'
+            )
+        );
+    }
+
+    /**
+     * Store multiple income transactions.
+     *
+     * @param StoreBulkIncomeService $service
+     * @param StoreBulkIncomeRequest $request
+     * @return RedirectResponse
+     *
+     * @throws Exception
+     */
+    public function storeBulk(StoreBulkIncomeService $service, StoreBulkIncomeRequest $request): RedirectResponse
+    {
+        try {
+            $transactions = $service->handle($request->validated());
+            $count = count($transactions);
+
+            return redirect()
+                ->route('user.transactions.incomes.index')
+                ->with('success', "Berhasil menyimpan {$count} transaksi penerimaan sekaligus.");
+        } catch (Exception $e) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Terjadi kesalahan saat menyimpan transaksi bulk: ' . $e->getMessage());
         }
     }
 

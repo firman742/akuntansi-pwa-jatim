@@ -440,9 +440,11 @@ Route::middleware(['auth', 'role:ACCOUNTING USER'])->prefix('user')->name('user.
         Route::prefix('incomes')->name('incomes.')->group(function () {
             Route::get('/', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'index'])->name('index');
             Route::get('/create', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'create'])->name('create');
+            Route::get('/create-bulk', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'createBulk'])->name('create-bulk');
             Route::get('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'show'])->name('show');
             Route::get('/cash-balance', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'getCashBalance'])->name('cash-balance');
             Route::post('/', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'store'])->name('store');
+            Route::post('/store-bulk', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'storeBulk'])->name('store-bulk');
             Route::get('/{id}/edit', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'edit'])->name('edit');
             Route::put('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'update'])->name('update');
             Route::delete('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\IncomeController::class, 'destroy'])->name('destroy');
@@ -452,12 +454,14 @@ Route::middleware(['auth', 'role:ACCOUNTING USER'])->prefix('user')->name('user.
         Route::prefix('expenses')->name('expenses.')->group(function () {
             Route::get('/', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'index'])->name('index');
             Route::get('/create', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'create'])->name('create');
+            Route::get('/create-bulk', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'createBulk'])->name('create-bulk');
             Route::get('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'show'])->name('show');
             Route::get('/{id}/edit', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'edit'])->name('edit');
             Route::put('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'update'])->name('update');
             Route::post('/{id}/post', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'post'])->name('post');
             Route::post('/{id}/cancel', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'cancel'])->name('cancel');
             Route::post('/', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'store'])->name('store');
+            Route::post('/store-bulk', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'storeBulk'])->name('store-bulk');
             Route::delete('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'destroy'])->name('destroy');
         });
 

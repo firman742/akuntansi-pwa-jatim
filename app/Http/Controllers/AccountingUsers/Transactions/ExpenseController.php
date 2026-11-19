@@ -7,6 +7,7 @@ use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Helpers\CashBalanceHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AccountingUsers\Transactions\Expenses\StoreBulkExpenseRequest;
 use App\Http\Requests\AccountingUsers\Transactions\Expenses\StoreExpenseRequest;
 use App\Http\Requests\AccountingUsers\Transactions\Expenses\UpdateExpenseRequest;
 use App\Models\ChartOfAccount;
@@ -16,6 +17,7 @@ use App\Models\Transaction;
 use App\Models\UserAccount;
 use App\Services\AccountingUsers\Expenses\DestroyExpenseService;
 use App\Services\AccountingUsers\Expenses\PostTransactionExpenseService;
+use App\Services\AccountingUsers\Expenses\StoreBulkExpenseService;
 use App\Services\AccountingUsers\Expenses\StoreExpenseService;
 use App\Services\AccountingUsers\Expenses\UpdateExpenseService;
 use App\Services\AccountingUsers\GoogleDriveService;
@@ -235,6 +237,80 @@ class ExpenseController extends Controller
         }
     }
 
+    public function createBulk(): View
+    {
+        $userId = Auth::id();
+
+        $activePeriod = Period::query()
+            ->orderByDesc('start_date')
+            ->first();
+
+        if (! $activePeriod) {
+            throw new Exception(
+                'Anda tidak bisa melakukan transaksi karena tidak ada periode aktif. Silakan hubungi administrator.'
+            );
+        }
+
+        $selectedPeriodId = $activePeriod->id;
+
+        $subPeriods = SubPeriod::where('period_id', $selectedPeriodId)
+            ->where('is_closed', false)
+            ->orderBy('start_date')
+            ->get();
+
+        $cashCoas = UserAccount::query()
+            ->with(['coa'])
+            ->where('user_id', $userId)
+            ->get()
+            ->map(function ($account) use ($selectedPeriodId) {
+                $coa = $account->coa;
+                $balance = CashBalanceHelper::getBalance(
+                    $coa->id,
+                    $selectedPeriodId,
+                    null
+                );
+
+                return [
+                    'coa_id' => $coa->id,
+                    'coa_code' => $coa->code,
+                    'coa_name' => $coa->name,
+                    'remaining_balance' => (float) $balance,
+                ];
+            })
+            ->sortBy('coa_code')
+            ->values();
+
+        $expenseCoas = ChartOfAccount::query()
+            ->where('is_active', true)
+            ->orderBy('code', 'asc')
+            ->get();
+
+        return view('pages.menus.user.transactions.expenses.create-bulk', compact(
+            'cashCoas',
+            'expenseCoas',
+            'subPeriods',
+            'selectedPeriodId'
+        ));
+    }
+
+    /**
+     * Simpan transaksi pengeluaran massal ke database.
+     */
+    public function storeBulk(StoreBulkExpenseService $service, StoreBulkExpenseRequest $request): RedirectResponse
+    {
+        try {
+            $count = $service->handle($request->validated());
+
+            return redirect()
+                ->route('user.transactions.expenses.index')
+                ->with('success', "Berhasil menyimpan {$count} transaksi pengeluaran secara massal.");
+        } catch (Exception $e) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Terjadi kesalahan saat menyimpan transaksi massal: ' . $e->getMessage());
+        }
+    }
     /**
      * Show the form for editing the specified resource.
      *
