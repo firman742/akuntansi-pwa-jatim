@@ -22,6 +22,15 @@ class DeleteIncomeService extends TransactionBaseService
     public function handle(Transaction $transaction): bool
     {
         return DB::transaction(function () use ($transaction) {
+
+            $transaction = Transaction::whereKey($transaction->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($transaction->subPeriod && $transaction->subPeriod->is_closed) {
+                throw new Exception('Sub periode transaksi ini sudah ditutup, data tidak dapat dihapus.');
+            }
+
             $amount = (float) $transaction->gross_amount;
 
             $oldTransactionSnapshot = [

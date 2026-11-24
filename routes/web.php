@@ -238,18 +238,6 @@ Route::middleware(['auth', 'role:BENDAHARA'])->prefix('bendahara')->name('bendah
     | API FOR DYNAMIC FORM
     |--------------------------------------------------------------------------
     */
-    Route::get('/api-coa-balances/{coa}', function ($coa) {
-        $sub = request('sub_period_id');
-
-        $balance = CoaBalance::where('chart_of_account_id', $coa)
-            ->where('sub_period_id', $sub->id)
-            ->first();
-
-        return response()->json([
-            'current_balance' => $balance->current_balance ?? 0,
-        ]);
-    });
-
     Route::get('/coa-available-fund/{coa}', function ($coa) {
 
         $periodId = request('period_id');
@@ -459,7 +447,6 @@ Route::middleware(['auth', 'role:ACCOUNTING USER'])->prefix('user')->name('user.
             Route::get('/{id}/edit', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'edit'])->name('edit');
             Route::put('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'update'])->name('update');
             Route::post('/{id}/post', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'post'])->name('post');
-            Route::post('/{id}/cancel', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'cancel'])->name('cancel');
             Route::post('/', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'store'])->name('store');
             Route::post('/store-bulk', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'storeBulk'])->name('store-bulk');
             Route::delete('/{id}', [App\Http\Controllers\AccountingUsers\Transactions\ExpenseController::class, 'destroy'])->name('destroy');

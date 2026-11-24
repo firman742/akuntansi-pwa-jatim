@@ -11,7 +11,7 @@ class SystemCommandController extends Controller
 {
     private function guard()
     {
-        if (!app()->environment('production')) {
+        if (!app()->environment('local')) {
             abort(403, 'Only allowed in local environment');
         }
     }

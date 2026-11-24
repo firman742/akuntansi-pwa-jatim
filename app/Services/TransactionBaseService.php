@@ -7,6 +7,7 @@ use App\Enums\NormalBalanceEnum;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Helpers\TransactionHelper;
+use App\Helpers\TransactionNumberHelper;
 use App\Models\ChartOfAccount;
 use App\Models\CoaBalance;
 use App\Models\Journal;
@@ -40,10 +41,10 @@ class TransactionBaseService extends BaseService
             throw new Exception("Journal not balanced.");
         }
 
-        $prefix = $type === TransactionType::INCOME ? 'INC' : 'EXP';
+        $transactionNumber = $data['transaction_number'] ?? TransactionNumberHelper::generateForTransaction($data, $lines, $type);
 
         $transaction = Transaction::create([
-            'transaction_number' => 'TRX-' . $prefix . '-' . now()->format('YmdHis'),
+            'transaction_number' => $transactionNumber,
             'transaction_date' => $data['transaction_date'],
             'transaction_type' => $type,
             'description' => $data['description'] ?? '-',
@@ -80,10 +81,12 @@ class TransactionBaseService extends BaseService
      * @param Transaction $transaction
      * @return Journal
      */
-    protected static function generateJournal(array $data, array $lines, int $totalDebit, int $totalCredit, string $prefix, Transaction $transaction): Journal
+    protected static function generateJournal(array $data, array $lines, int|float $totalDebit, int|float $totalCredit, string $prefix, Transaction $transaction): Journal
     {
+        $journalNumber = $data['journal_number'] ?? TransactionNumberHelper::generateJournalNumber($transaction, 'JR');
+
         $journal = Journal::create([
-            'journal_number' => 'JR-' . $prefix . '-' . now()->format('YmdHis'),
+            'journal_number' => $journalNumber,
             'journal_date' => $data['transaction_date'],
             'description' => $data['description'] ?? '-',
             'total_debit' => $totalDebit,
