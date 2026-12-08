@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Bendahara;
 use App\Enums\NormalBalanceEnum;
 use App\Http\Controllers\Controller;
 use App\Models\ChartOfAccount;
-use App\Models\Journal;
 use App\Models\JournalDetail;
 use App\Models\OpeningBalance;
 use App\Models\Period;
@@ -24,7 +23,7 @@ class LedgerController extends Controller
     {
         $periods = Period::orderBy('created_at', 'desc')->get();
 
-        $periodId = $request->period_id ?? optional(Period::first())->id;
+        $periodId = $request->period_id;
         $coaId = $request->coa_id;
         $subPeriodId = $request->sub_period_id;
         $startDate = $request->start_date;
@@ -35,7 +34,6 @@ class LedgerController extends Controller
         $subPeriods = collect();
         if ($periodId) {
             $subPeriods = SubPeriod::where('period_id', $periodId)
-                ->where('is_closed', false)
                 ->orderBy('start_date')
                 ->get();
         }

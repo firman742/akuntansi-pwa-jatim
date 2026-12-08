@@ -2,20 +2,19 @@
 
 namespace App\Http\Controllers\Bendahara;
 
-use App\Exports\JournalPdfExport;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Models\Period;
 use App\Models\SubPeriod;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class JournalController extends Controller
 {
     public function index(Request $request)
     {
+        $periods = Period::orderBy('created_at', 'desc')->get();
+
         $periodId = $request->input('period_id');
         $subPeriodId = $request->input('sub_period_id');
         $startDate = $request->input('start_date');
@@ -42,9 +41,12 @@ class JournalController extends Controller
                     ->orWhere('description', 'like', '%Saldo Awal%');
             });
         // ================= FILTERS =================
-        if ($request->filled('period_id')) {
-            $query->where('period_id', $periodId);
-        }
+        $query->where(function ($q) use ($periodId) {
+            $q->where('period_id', $periodId)
+            ->orWhereHas('subPeriod', function ($sq) use ($periodId) {
+                $sq->where('period_id', $periodId);
+            });
+        });
 
         if ($request->filled('sub_period_id')) {
             $query->where('sub_period_id', $subPeriodId);
@@ -76,7 +78,7 @@ class JournalController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
-        $periods = Period::all();
+
         $subPeriods = collect();
         if ($periodId) {
             $subPeriods = SubPeriod::where('period_id', $periodId)

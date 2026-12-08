@@ -19,8 +19,7 @@
                     @endforeach
                 </x-form.select>
 
-                <x-form.select id="filter_sub_period" name="sub_period_id" label="Sub Periode"
-                    onchange="this.form.submit()">
+                <x-form.select id="filter_sub_period" name="sub_period_id" label="Sub Periode">
                     <option value="">Semua Sub Periode</option>
                     @foreach ($subPeriods as $sp)
                         <option value="{{ $sp->id }}" @selected($subPeriodId == $sp->id)>
@@ -29,7 +28,7 @@
                     @endforeach
                 </x-form.select>
 
-                <x-form.select id="filter_coa" name="coa_id" label="Akun (COA)" onchange="this.form.submit()">
+                <x-form.select id="filter_coa" name="coa_id" label="Akun (COA)">
                     <option value="">-- Pilih Akun --</option>
                     @foreach ($coas as $c)
                         <option value="{{ $c->id }}" @selected(optional($coa)->id === $c->id)>
@@ -352,39 +351,31 @@
 
     {{-- SCRIPT AUTO SUBMIT FOR SUB PERIOD --}}
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const periodFilter = document.getElementById('filter_period');
-            const subPeriodFilter = document.getElementById('filter_sub_period');
-            const filterForm = document.getElementById('filterForm');
+        const periodFilter = document.getElementById('filter_period');
+        const subPeriodFilter = document.getElementById('filter_sub_period');
 
-            if (periodFilter && subPeriodFilter) {
-                periodFilter.addEventListener('change', async function() {
-                    let periodId = this.value;
-                    subPeriodFilter.innerHTML = '<option value="">Memuat...</option>';
+        if (periodFilter && subPeriodFilter) {
+            periodFilter.addEventListener('change', async function() {
+                let periodId = this.value;
+                subPeriodFilter.innerHTML = '<option value="">Loading...</option>';
 
-                    if (!periodId) {
-                        subPeriodFilter.innerHTML = '<option value="">Semua Sub Periode</option>';
-                        filterForm.submit();
-                        return;
-                    }
+                if (!periodId) {
+                    subPeriodFilter.innerHTML = '<option value="">Semua Sub Periode</option>';
+                    return;
+                }
 
-                    try {
-                        const res = await fetch(`/bendahara/periods/${periodId}/sub-periods`);
-                        const data = await res.json();
+                try {
+                    const res = await fetch(`/bendahara/periods/${periodId}/sub-periods`);
+                    const data = await res.json();
 
-                        subPeriodFilter.innerHTML = '<option value="">Semua Sub Periode</option>';
-                        data.forEach(sub => {
-                            subPeriodFilter.innerHTML +=
-                                `<option value="${sub.id}">${sub.name}</option>`;
-                        });
-                    } catch (err) {
-                        subPeriodFilter.innerHTML =
-                            '<option value="">Gagal memuat sub periode</option>';
-                    } finally {
-                        filterForm.submit();
-                    }
-                });
-            }
-        });
+                    subPeriodFilter.innerHTML = '<option value="">Semua Sub Periode</option>';
+                    data.forEach(sub => {
+                        subPeriodFilter.innerHTML += `<option value="${sub.id}">${sub.name}</option>`;
+                    });
+                } catch (err) {
+                    subPeriodFilter.innerHTML = '<option value="">Gagal memuat sub periode</option>';
+                }
+            });
+        }
     </script>
 @endsection

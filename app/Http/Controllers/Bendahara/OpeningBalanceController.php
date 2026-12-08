@@ -155,30 +155,54 @@ class OpeningBalanceController extends Controller
     /**
      * Endpoint Baru untuk AJAX: Mengambil Saldo Terakhir
      * Berguna untuk tombol "Lihat Saldo Sebelumnya"
+     *
+     * @param Request $request
+     * @return JsonResponse
      */
-    public function getLastClosingBalance(Request $request)
+    public function getLastClosingBalance(Request $request): JsonResponse
     {
+        $request->validate([
+            'coa_id' => ['required', 'uuid'],
+            'sub_period_id' => ['required', 'uuid'],
+        ]);
+
         $coaId = $request->coa_id;
-        $currentSubPeriodId = $request->sub_period_id;
+        $currentSubPeriod = SubPeriod::findOrFail($request->sub_period_id);
 
-        $currentSubPeriod = SubPeriod::findOrFail($currentSubPeriodId);
-
-        // Mencari sub periode terakhir sebelum tanggal mulai sub periode saat ini
+        // 1. Cari sub-periode terakhir sebelum tanggal mulai sub-periode yang dipilih
         $lastSubPeriod = SubPeriod::where('end_date', '<', $currentSubPeriod->start_date)
             ->orderBy('end_date', 'desc')
             ->first();
 
         if (!$lastSubPeriod) {
-            return response()->json(['amount' => 0, 'balance_type' => 'DEBIT']);
+            return response()->json([
+                'amount' => 0,
+                'balance_type' => 'DEBIT',
+            ]);
         }
 
+        // 2. Prioritas 1: Ambil dari closing_balances berdasarkan sub_period_id
         $closing = ClosingBalance::where('chart_of_account_id', $coaId)
-            ->where('period_id', $lastSubPeriod->period_id)
+            ->where('sub_period_id', $lastSubPeriod->id)
+            ->first();
+
+        if ($closing) {
+            return response()->json([
+                // Gunakan current_balance jika ada, fallback ke amount
+                'amount' => (float) ($closing->current_balance ?? $closing->amount ?? 0),
+                'balance_type' => $closing->balance_type ?? 'DEBIT',
+            ]);
+        }
+
+        // 3. Prioritas 2 (Fallback jika Februari belum di-closing):
+        // Ambil current_balance dari coa_balances pada sub-periode sebelumnya
+        $coaBalance = \App\Models\CoaBalance::where('chart_of_account_id', $coaId)
+            ->where('sub_period_id', $lastSubPeriod->id)
             ->first();
 
         return response()->json([
-            'amount' => $closing ? $closing->amount : 0,
-            'balance_type' => $closing ? $closing->balance_type : 'DEBIT'
+            'amount' => $coaBalance ? (float) $coaBalance->current_balance : 0,
+            'balance_type' => $coaBalance ? ($coaBalance->balance_type ?? 'DEBIT') : 'DEBIT',
         ]);
     }
 

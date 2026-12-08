@@ -18,7 +18,7 @@ class PeriodController extends Controller
 {
     /**
      * Display a listing of the resource.
-     * 
+     *
      * @param Request $request
      * @return View
      */
@@ -50,7 +50,7 @@ class PeriodController extends Controller
 
     /**
      * Show the form for creating a new resource.
-     * 
+     *
      * @return View
      */
     public function create(): View
@@ -60,7 +60,7 @@ class PeriodController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     * 
+     *
      * @param PeriodService $service
      * @param StorePeriodRequest $request
      * @return RedirectResponse
@@ -85,7 +85,7 @@ class PeriodController extends Controller
 
     /**
      * Show the form for editing the specified resource.
-     * 
+     *
      * @param string $id
      * @return View
      */
@@ -144,7 +144,7 @@ class PeriodController extends Controller
     public function getSubPeriods(string $periodId): Collection
     {
         return SubPeriod::where('period_id', $periodId)
-            ->where('is_closed', false)
+            // ->where('is_closed', false)
             ->orderBy('start_date')
             ->get();
     }

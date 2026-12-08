@@ -30,9 +30,9 @@ class DestroyExpenseService extends TransactionBaseService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($transaction->subPeriod && $transaction->subPeriod->is_closed) {
-                throw new Exception('Sub periode transaksi ini sudah ditutup, data tidak dapat dihapus.');
-            }
+            // if ($transaction->subPeriod && $transaction->subPeriod->is_closed) {
+            //     throw new Exception('Sub periode transaksi ini sudah ditutup, data tidak dapat dihapus.');
+            // }
 
             $amount = (float) $transaction->gross_amount;
             $oldStatus = is_object($transaction->status) ? $transaction->status->value : (string) $transaction->status;
