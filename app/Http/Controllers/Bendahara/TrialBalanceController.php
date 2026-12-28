@@ -58,6 +58,12 @@ class TrialBalanceController extends Controller
                 }
             }
 
+            // Ambil saldo awal dari akun coa surplus (58882c34-1ca0-4af9-8831-ab160748b48d)
+            $surplusOpening = OpeningBalance::where('chart_of_account_id', '58882c34-1ca0-4af9-8831-ab160748b48d')
+                ->where('period_id', $periodId)
+                ->when($subPeriodId, fn($q) => $q->where('sub_period_id', $subPeriodId))
+                ->first();
+
             // 2. QUERY MUTASI JURNAL (Disaring transaction_id != null persis seperti Buku Besar)
             $mutationQuery = JournalDetail::where('chart_of_account_id', $coa->id)
                 ->whereHas('journal', function ($q) use ($periodId, $subPeriodId) {
@@ -118,7 +124,7 @@ class TrialBalanceController extends Controller
             ->whereHas('journal', $journalFilter)
             ->sum(DB::raw('debit - credit'));
 
-        $surplusDeficit = $totalRevenue - $totalExpense;
+        $surplusDeficit = $surplusOpening ? $surplusOpening->amount : $totalRevenue - $totalExpense;
 
         // Balance Totals
         $totalAsetLancar      = collect($data['aset_lancar'])->sum('amount');

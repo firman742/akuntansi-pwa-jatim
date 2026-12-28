@@ -13,7 +13,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <x-form.select id="filter_period" name="period_id" label="Periode">
                     @foreach ($periods as $p)
-                        <option value="{{ $p->id }}" @selected($periodId == $p->id)>
+                        <option value="{{ $p->id }}" @selected((string) $periodId === (string) $p->id)>
                             {{ $p->name }}
                         </option>
                     @endforeach
@@ -22,7 +22,7 @@
                 <x-form.select id="filter_sub_period" name="sub_period_id" label="Sub Periode">
                     <option value="">Semua Sub Periode</option>
                     @foreach ($subPeriods as $sp)
-                        <option value="{{ $sp->id }}" @selected($subPeriodId == $sp->id)>
+                        <option value="{{ $sp->id }}" @selected((string) $subPeriodId === (string) $sp->id)>
                             {{ $sp->name }}
                         </option>
                     @endforeach
@@ -37,6 +37,7 @@
                     @endforeach
                 </x-form.select>
             </div>
+            <input type="hidden" name="ledger_mode" id="ledger_mode" value="{{ $ledgerMode ?? 'detail_split' }}">
 
             {{-- ROW 2: TANGGAL & ACTIONS --}}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
@@ -71,56 +72,65 @@
 
     @if ($coa)
         @php
-            $normalBalStr = is_object($coa->normal_balance) ? $coa->normal_balance->value : $coa->normal_balance;
+            $normalBalStr = is_object($coa->normal_balance)
+                ? $coa->normal_balance->value
+                : (string) $coa->normal_balance;
             $isDebitAcc = strtoupper($normalBalStr) === 'DEBIT';
+
+            $formatSignedRp = function (float $amount): string {
+                return ($amount < 0 ? '-Rp' : 'Rp') . number_format(abs($amount), 0, ',', '.');
+            };
+
+            $formatSignedNum = function (float $amount): string {
+                if (abs($amount) < 0.00001) {
+                    return '0';
+                }
+                return ($amount < 0 ? '-' : '') . number_format(abs($amount), 0, ',', '.');
+            };
         @endphp
 
         {{-- METRIC SUMMARY CARDS --}}
         <div class="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {{-- Saldo Awal --}}
             <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Saldo Awal</p>
                 <h4 class="text-xl font-black text-gray-800 dark:text-gray-100 mt-1 tabular-nums font-mono">
-                    Rp{{ number_format(abs($openingBalance), 0, ',', '.') }}
+                    {{ $formatSignedRp((float) $openingBalance) }}
                 </h4>
                 <p class="text-[10px] text-gray-400 mt-0.5">Oleh: {{ $openingBalanceCreatedBy }}</p>
             </div>
 
-            {{-- Total Mutasi Debit --}}
             <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Total Mutasi
                     Debit</p>
                 <h4 class="text-xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums font-mono">
-                    Rp{{ number_format($totalDebitMutation, 0, ',', '.') }}
+                    Rp{{ number_format((float) $totalDebitMutation, 0, ',', '.') }}
                 </h4>
                 <p class="text-[10px] text-gray-400 mt-0.5">Total Penambahan/Pengurangan</p>
             </div>
 
-            {{-- Total Mutasi Kredit --}}
             <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Total Mutasi
                     Kredit</p>
                 <h4 class="text-xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums font-mono">
-                    Rp{{ number_format($totalCreditMutation, 0, ',', '.') }}
+                    Rp{{ number_format((float) $totalCreditMutation, 0, ',', '.') }}
                 </h4>
                 <p class="text-[10px] text-gray-400 mt-0.5">Total Penambahan/Pengurangan</p>
             </div>
 
-            {{-- Saldo Akhir --}}
             <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Saldo Akhir
                     Kumulatif</p>
-                <h4 class="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums font-mono">
-                    Rp{{ number_format(abs($endingBalance), 0, ',', '.') }}
+                <h4
+                    class="text-xl font-black {{ $endingBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }} mt-1 tabular-nums font-mono">
+                    {{ $formatSignedRp((float) $endingBalance) }}
                 </h4>
-                <p class="text-[10px] text-gray-400 mt-0.5">Posisi: {{ $isDebitAcc ? 'DEBIT' : 'KREDIT' }}</p>
+                <p class="text-[10px] text-gray-400 mt-0.5">Posisi Normal: {{ $isDebitAcc ? 'DEBIT' : 'KREDIT' }}</p>
             </div>
         </div>
 
         {{-- MAIN TABLE CARD --}}
         <div
             class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-900">
-            {{-- BANNER HEADER --}}
             <div
                 class="border-b border-gray-200 bg-gray-50/80 p-5 dark:border-gray-800 dark:bg-gray-800/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -133,13 +143,18 @@
                             class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded {{ $isDebitAcc ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300' : 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300' }}">
                             Saldo Normal: {{ strtoupper($normalBalStr) }}
                         </span>
+
+                        <span
+                            class="text-[11px] font-semibold px-2 py-0.5 rounded bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                            Mode:
+                            {{ ($ledgerMode ?? 'detail_split') === 'direct_detail' ? 'Detail Langsung Akun (11110)' : 'Breakdown Akun Lawan' }}
+                        </span>
                     </div>
                     <h2 class="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mt-1">
                         {{ $coa->name }}
                     </h2>
                 </div>
 
-                {{-- EXPORT BUTTONS --}}
                 <div class="flex items-center gap-2">
                     <a href="{{ route('bendahara.reports.ledger.export', request()->query()) }}" target="_blank">
                         <x-ui.button type="button" variant="outline" class="rounded-xl px-3 py-1.5 text-xs">
@@ -149,7 +164,6 @@
                 </div>
             </div>
 
-            {{-- TABLE LEDGER --}}
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-sm">
                     <thead>
@@ -164,8 +178,8 @@
                                 class="w-52 px-4 py-3 text-left border-r border-gray-200 dark:border-gray-700">Akun Lawan
                             </th>
                             <th rowspan="2"
-                                class="w-32 px-4 py-3 text-left border-r border-gray-200 dark:border-gray-700">Kode
-                                Akun</th>
+                                class="w-32 px-4 py-3 text-left border-r border-gray-200 dark:border-gray-700">Kode Akun
+                            </th>
                             <th rowspan="2"
                                 class="w-32 px-4 py-3 text-left border-r border-gray-200 dark:border-gray-700">Posting Oleh
                             </th>
@@ -205,84 +219,76 @@
                                 class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-r border-gray-100 dark:border-gray-800">
                                 {{ $openingBalanceCreatedBy }}
                             </td>
-                            {{-- Mutasi Debit Saldo Awal --}}
                             <td
                                 class="px-4 py-3 text-right font-mono text-blue-700 dark:text-blue-300 border-r border-gray-100 dark:border-gray-800">
-                                {{ $openingDebit > 0 ? number_format($openingDebit, 0, ',', '.') : '-' }}
+                                {{ $openingDebit > 0 ? number_format((float) $openingDebit, 0, ',', '.') : '-' }}
                             </td>
-                            {{-- Mutasi Kredit Saldo Awal --}}
                             <td
                                 class="px-4 py-3 text-right font-mono text-purple-700 dark:text-purple-300 border-r border-gray-100 dark:border-gray-800">
-                                {{ $openingCredit > 0 ? number_format($openingCredit, 0, ',', '.') : '-' }}
+                                {{ $openingCredit > 0 ? number_format((float) $openingCredit, 0, ',', '.') : '-' }}
                             </td>
-                            {{-- Saldo Kumulatif Debit --}}
                             <td
                                 class="px-4 py-3 text-right font-mono text-blue-700 dark:text-blue-300 border-r border-gray-100 dark:border-gray-800">
-                                {{ $isDebitAcc ? number_format(abs($openingBalance), 0, ',', '.') : '-' }}
+                                {{ $isDebitAcc ? $formatSignedNum((float) $openingBalance) : '-' }}
                             </td>
-                            {{-- Saldo Kumulatif Kredit --}}
                             <td class="px-4 py-3 text-right font-mono text-purple-700 dark:text-purple-300">
-                                {{ !$isDebitAcc ? number_format(abs($openingBalance), 0, ',', '.') : '-' }}
+                                {{ !$isDebitAcc ? $formatSignedNum((float) $openingBalance) : '-' }}
                             </td>
                         </tr>
 
                         {{-- BARIS TRANSAKSI --}}
                         @forelse ($ledger as $row)
+                            @php
+                                $rowDate =
+                                    $row['date'] instanceof \Carbon\Carbon
+                                        ? $row['date']
+                                        : \Carbon\Carbon::parse($row['date']);
+                                $rowDebit = (float) ($row['debit'] ?? 0);
+                                $rowCredit = (float) ($row['credit'] ?? 0);
+                                $rowBalance = (float) ($row['current_balance'] ?? 0);
+                            @endphp
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-                                {{-- Tanggal --}}
                                 <td
                                     class="px-4 py-2.5 text-center font-mono text-xs text-gray-500 border-r border-gray-100 dark:border-gray-800">
-                                    {{ $row['date']->format('d/m/Y') }}
+                                    {{ $rowDate->format('d/m/Y') }}
                                 </td>
-
-                                {{-- Keterangan --}}
                                 <td class="px-4 py-2.5 border-r border-gray-100 dark:border-gray-800">
                                     <p class="font-medium text-gray-800 dark:text-gray-200">{{ $row['description'] }}</p>
+                                    @if (!empty($row['transaction_number']) || (!empty($row['journal_number']) && $row['journal_number'] !== '-'))
+                                        <span class="font-mono text-[10px] text-gray-400">
+                                            {{ $row['transaction_number'] ?? $row['journal_number'] }}
+                                        </span>
+                                    @endif
                                 </td>
-
-                                {{-- Akun Lawan (Single Line) --}}
                                 <td class="px-4 py-2.5 border-r border-gray-100 dark:border-gray-800">
-                                    <span class="text-xs text-gray-700 dark:text-gray-300">
-                                        {{ $row['opposing_account_name'] }}
-                                    </span>
+                                    <span
+                                        class="text-xs text-gray-700 dark:text-gray-300">{{ $row['opposing_account_name'] }}</span>
                                 </td>
-
-                                {{-- Kode Akun Lawan (Single Line) --}}
                                 <td class="px-4 py-2.5 border-r border-gray-100 dark:border-gray-800">
                                     <span
                                         class="font-mono text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1.5 py-0.5 rounded">
                                         {{ $row['opposing_account_code'] }}
                                     </span>
                                 </td>
-
-                                {{-- Posting Oleh --}}
                                 <td
                                     class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400 border-r border-gray-100 dark:border-gray-800">
                                     {{ $row['posted_by'] }}
                                 </td>
-
-                                {{-- Debit --}}
                                 <td
                                     class="px-4 py-2.5 text-right font-mono text-gray-800 dark:text-gray-200 border-r border-gray-100 dark:border-gray-800">
-                                    {{ $row['debit'] > 0 ? number_format($row['debit'], 0, ',', '.') : '-' }}
+                                    {{ $rowDebit > 0 ? number_format($rowDebit, 0, ',', '.') : '-' }}
                                 </td>
-
-                                {{-- Kredit --}}
                                 <td
                                     class="px-4 py-2.5 text-right font-mono text-rose-600 dark:text-rose-400 border-r border-gray-100 dark:border-gray-800">
-                                    {{ $row['credit'] > 0 ? number_format($row['credit'], 0, ',', '.') : '-' }}
+                                    {{ $rowCredit > 0 ? number_format($rowCredit, 0, ',', '.') : '-' }}
                                 </td>
-
-                                {{-- Saldo Kumulatif Debit --}}
                                 <td
-                                    class="px-4 py-2.5 text-right font-mono font-bold text-gray-900 dark:text-gray-100 border-r border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
-                                    {{ $isDebitAcc ? number_format($row['current_balance'], 0, ',', '.') : '-' }}
+                                    class="px-4 py-2.5 text-right font-mono font-bold {{ $rowBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-gray-100' }} border-r border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
+                                    {{ $isDebitAcc ? $formatSignedNum($rowBalance) : '-' }}
                                 </td>
-
-                                {{-- Saldo Kumulatif Kredit --}}
                                 <td
-                                    class="px-4 py-2.5 text-right font-mono font-bold text-gray-900 dark:text-gray-100 bg-gray-50/50 dark:bg-gray-800/30">
-                                    {{ !$isDebitAcc ? number_format($row['current_balance'], 0, ',', '.') : '-' }}
+                                    class="px-4 py-2.5 text-right font-mono font-bold {{ $rowBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-gray-100' }} bg-gray-50/50 dark:bg-gray-800/30">
+                                    {{ !$isDebitAcc ? $formatSignedNum($rowBalance) : '-' }}
                                 </td>
                             </tr>
                         @empty
@@ -296,23 +302,21 @@
 
                     <tfoot>
                         @php
-                            $grandTotalDebit = $openingDebit + $totalDebitMutation;
-                            $grandTotalCredit = $openingCredit + $totalCreditMutation;
+                            $grandTotalDebit = (float) $openingDebit + (float) $totalDebitMutation;
+                            $grandTotalCredit = (float) $openingCredit + (float) $totalCreditMutation;
                         @endphp
 
-                        {{-- BARIS 1: TOTAL MUTASI TRANSAKSI SAJA --}}
                         <tr
                             class="bg-gray-100/80 dark:bg-gray-800/80 border-t-2 border-gray-300 dark:border-gray-700 font-semibold text-xs text-gray-600 dark:text-gray-300">
-                            <td colspan="5" class="px-4 py-2.5 text-right uppercase tracking-wider">
-                                Total Mutasi Transaksi
-                            </td>
+                            <td colspan="5" class="px-4 py-2.5 text-right uppercase tracking-wider">Total Mutasi
+                                Transaksi</td>
                             <td
                                 class="px-4 py-2.5 text-right font-mono text-blue-600 dark:text-blue-400 border-r border-gray-200 dark:border-gray-700">
-                                {{ number_format($totalDebitMutation, 0, ',', '.') }}
+                                {{ number_format((float) $totalDebitMutation, 0, ',', '.') }}
                             </td>
                             <td
                                 class="px-4 py-2.5 text-right font-mono text-rose-600 dark:text-rose-400 border-r border-gray-200 dark:border-gray-700">
-                                {{ number_format($totalCreditMutation, 0, ',', '.') }}
+                                {{ number_format((float) $totalCreditMutation, 0, ',', '.') }}
                             </td>
                             <td colspan="2"
                                 class="px-4 py-2.5 text-center text-gray-400 dark:text-gray-500 font-normal italic">
@@ -320,7 +324,6 @@
                             </td>
                         </tr>
 
-                        {{-- BARIS 2: GRAND TOTAL (+ SALDO AWAL) --}}
                         <tr
                             class="bg-gray-200/60 dark:bg-gray-800 border-t border-gray-300 dark:border-gray-700 font-bold">
                             <td colspan="5"
@@ -336,11 +339,12 @@
                                 {{ number_format($grandTotalCredit, 0, ',', '.') }}
                             </td>
                             <td
-                                class="px-4 py-3 text-right font-mono text-base text-emerald-600 dark:text-emerald-400 border-r border-gray-200 dark:border-gray-700">
-                                {{ $isDebitAcc ? number_format(abs($endingBalance), 0, ',', '.') : '-' }}
+                                class="px-4 py-3 text-right font-mono text-base {{ $endingBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }} border-r border-gray-200 dark:border-gray-700">
+                                {{ $isDebitAcc ? $formatSignedNum((float) $endingBalance) : '-' }}
                             </td>
-                            <td class="px-4 py-3 text-right font-mono text-base text-emerald-600 dark:text-emerald-400">
-                                {{ !$isDebitAcc ? number_format(abs($endingBalance), 0, ',', '.') : '-' }}
+                            <td
+                                class="px-4 py-3 text-right font-mono text-base {{ $endingBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                {{ !$isDebitAcc ? $formatSignedNum((float) $endingBalance) : '-' }}
                             </td>
                         </tr>
                     </tfoot>
@@ -349,14 +353,13 @@
         </div>
     @endif
 
-    {{-- SCRIPT AUTO SUBMIT FOR SUB PERIOD --}}
     <script>
         const periodFilter = document.getElementById('filter_period');
         const subPeriodFilter = document.getElementById('filter_sub_period');
 
         if (periodFilter && subPeriodFilter) {
             periodFilter.addEventListener('change', async function() {
-                let periodId = this.value;
+                const periodId = this.value;
                 subPeriodFilter.innerHTML = '<option value="">Loading...</option>';
 
                 if (!periodId) {
