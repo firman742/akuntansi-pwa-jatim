@@ -4,6 +4,7 @@
 
 <div x-data="{
     tableRowData: @js($transactions),
+    allowClosedCorrection: @js(\App\Helpers\SettingHelper::allowEditDeleteClosedSubPeriod()),
     itemsPerPage: 10,
     currentPage: 1,
     showUrl: '{{ route('user.transactions.expenses.show', ':id') }}',
@@ -266,13 +267,15 @@
 
                                 {{-- AKSI --}}
                                 <td class="px-6 py-4 text-center">
-                                    <x-common.table-actions detailUrl="getDetailUrl(row)"
-                                        detailTooltip="Lihat Detail Transaksi" editUrl="editUrl.replace(':id', row.id)"
-                                        canEdit="!row.sub_period || !row.sub_period.is_closed"
-                                        editLockReason="row.sub_period && row.sub_period.is_closed ? 'Sub periode sudah ditutup' : 'Edit Transaksi'"
+                                    <x-common.table-actions
+                                        detailUrl="getDetailUrl(row)"
+                                        detailTooltip="Lihat Detail Transaksi"
+                                        editUrl="editUrl.replace(':id', row.id)"
+                                        canEdit="allowClosedCorrection || !row.sub_period || !row.sub_period.is_closed"
+                                        editLockReason="(row.sub_period && row.sub_period.is_closed && !allowClosedCorrection) ? 'Sub periode sudah ditutup' : (row.sub_period && row.sub_period.is_closed ? 'Edit Koreksi (Sub Periode Tertutup)' : 'Edit Transaksi')"
                                         destroyUrl="deleteUrl.replace(':id', row.id)"
-                                        canDelete="!row.sub_period || !row.sub_period.is_closed"
-                                        deleteLockReason="row.sub_period && row.sub_period.is_closed ? 'Sub periode sudah ditutup' : 'Hapus Transaksi'"
+                                        canDelete="allowClosedCorrection || !row.sub_period || !row.sub_period.is_closed"
+                                        deleteLockReason="(row.sub_period && row.sub_period.is_closed && !allowClosedCorrection) ? 'Sub periode sudah ditutup' : (row.sub_period && row.sub_period.is_closed ? 'Hapus Koreksi (Sub Periode Tertutup)' : 'Hapus Transaksi')"
                                         deleteConfirm="Apakah Anda yakin ingin menghapus transaksi ini? Saldo dan jurnal akan disesuaikan kembali." />
                                 </td>
                             </tr>

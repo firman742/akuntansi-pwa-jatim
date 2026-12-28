@@ -33,6 +33,13 @@ class ConfigurationService extends BaseService
             $data['app_tagline']
         );
 
+        $allowClosedCorrection = !empty($data['allow_edit_delete_closed_sub_period']) ? '1' : '0';
+
+        $this->updateConfig(
+            'ALLOW_EDIT_DELETE_CLOSED_SUB_PERIOD',
+            $allowClosedCorrection
+        );
+
         if (!empty($data['app_logo'])) {
 
             SettingHelper::updateMedia(
@@ -40,7 +47,7 @@ class ConfigurationService extends BaseService
                 'configuration_app_logo',
                 $data['app_logo']
             );
-            
+
             $this->updateConfig(
                 'APP_LOGO',
                 SettingHelper::logo()
@@ -71,6 +78,7 @@ class ConfigurationService extends BaseService
             additionalData: [
                 'app_logo' => $data['app_logo'] ?? null,
                 'app_background_login' => $data['app_background_login'] ?? null,
+                'allow_edit_delete_closed_sub_period' => $allowClosedCorrection
             ]
         );
         DB::commit();

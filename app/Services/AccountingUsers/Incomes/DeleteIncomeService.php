@@ -26,6 +26,7 @@ class DeleteIncomeService extends TransactionBaseService
             $transaction = Transaction::whereKey($transaction->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+            $this->ensureTransactionCanBeModified($transaction);
 
             if ($transaction->subPeriod && $transaction->subPeriod->is_closed) {
                 throw new Exception('Sub periode transaksi ini sudah ditutup, data tidak dapat dihapus.');

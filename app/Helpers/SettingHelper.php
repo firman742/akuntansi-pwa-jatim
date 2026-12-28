@@ -79,4 +79,13 @@ class SettingHelper
 
         self::$settings[$key] = $configuration->getFirstMediaUrl($collectionName);
     }
+
+    public static function allowEditDeleteClosedSubPeriod(): bool
+    {
+        $config = Configuration::where('key', 'ALLOW_EDIT_DELETE_CLOSED_SUB_PERIOD')
+            ->where('is_active', true)
+            ->first();
+
+        return filter_var($config?->value, FILTER_VALIDATE_BOOLEAN);
+    }
 }

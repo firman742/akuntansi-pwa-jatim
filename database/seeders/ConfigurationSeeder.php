@@ -54,6 +54,14 @@ class ConfigurationSeeder extends Seeder
                 'is_active' => true,
                 'type' => ConfigurationTypeEnum::IMAGE->value,
             ],
+            // ALLOW_EDIT_DELETE_CLOSED_SUB_PERIOD
+            [
+                'key' => 'ALLOW_EDIT_DELETE_CLOSED_SUB_PERIOD',
+                'value' => '0', // '1' = aktif, '0' = nonaktif
+                'description' => 'Izinkan pengguna mengedit atau menghapus transaksi untuk tujuan koreksi meskipun sub periode telah ditutup.',
+                'is_active' => true,
+                'type' => ConfigurationTypeEnum::BOOLEAN->value,
+            ],
         ];
 
         foreach ($configurations as $config) {

@@ -214,7 +214,7 @@ class TransactionBaseService extends BaseService
 
     /**
      * Revert / batalkan efek jurnal lama pada CoaBalance sebelum dihapus.
-     * 
+     *
      * @param Journal $journal
      * @return void
      * @throws Exception
@@ -252,6 +252,25 @@ class TransactionBaseService extends BaseService
                     'last_transaction_at' => now(),
                 ]);
             }
+        }
+    }
+
+    /**
+     * Ensure that a transaction can be modified based on its sub-period status and application settings.
+     *
+     * @param Transaction $transaction
+     * @return void
+     * @throws \Exception
+     */
+    protected function ensureTransactionCanBeModified(Transaction $transaction): void
+    {
+        $transaction->loadMissing('subPeriod');
+
+        $isClosed = (bool) ($transaction->subPeriod?->is_closed ?? false);
+        $allowCorrection = \App\Helpers\SettingHelper::allowEditDeleteClosedSubPeriod();
+
+        if ($isClosed && ! $allowCorrection) {
+            throw new \Exception('Transaksi tidak dapat diubah atau dihapus karena sub periode sudah ditutup.');
         }
     }
 }

@@ -27,9 +27,10 @@ class DestroyExpenseService extends TransactionBaseService
         return DB::transaction(function () use ($transaction) {
             // Lock transaksi untuk menghindari race condition
             $transaction = Transaction::whereKey($transaction->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+            ->lockForUpdate()
+            ->firstOrFail();
 
+            $this->ensureTransactionCanBeModified($transaction);
             // if ($transaction->subPeriod && $transaction->subPeriod->is_closed) {
             //     throw new Exception('Sub periode transaksi ini sudah ditutup, data tidak dapat dihapus.');
             // }

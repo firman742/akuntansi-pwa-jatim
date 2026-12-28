@@ -27,6 +27,7 @@ class UpdateConfigurationRequest extends FormRequest
             "app_tagline" => "required|string",
             "app_logo" => "nullable|file|mimes:jpg,jpeg,png,gif,svg|max:2048",
             "app_background_login" => "nullable|file|mimes:jpg,jpeg,png,gif,svg|max:2048",
+            "allow_edit_delete_closed_sub_period" => "nullable|boolean",
         ];
     }
 
@@ -48,6 +49,7 @@ class UpdateConfigurationRequest extends FormRequest
             "app_background_login.file" => "Background login harus berupa file.",
             "app_background_login.mimes" => "Background login harus berformat jpg, jpeg, png, gif, atau svg.",
             "app_background_login.max" => "Ukuran background login tidak boleh lebih dari 2MB.",
+            "allow_edit_delete_closed_sub_period.boolean" => "Izinkan edit/hapus sub periode tertutup harus berupa nilai boolean.",
         ];
     }
 }

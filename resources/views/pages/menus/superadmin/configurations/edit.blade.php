@@ -110,7 +110,7 @@
                             </div>
 
                             <input type="file" name="app_logo" accept="image/jpeg,image/png,image/gif,image/svg+xml"
-                            class="mt-3 focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-brand-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400"
+                                class="mt-3 focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-brand-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400"
                                 @change="
                                     const file = $event.target.files[0];
                                     if(file){
@@ -143,8 +143,9 @@
                                 </template>
                             </div>
 
-                            <input type="file" name="app_background_login" accept="image/jpeg,image/png,image/gif,image/svg+xml"
-                            class="mt-3 focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-brand-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400"
+                            <input type="file" name="app_background_login"
+                                accept="image/jpeg,image/png,image/gif,image/svg+xml"
+                                class="mt-3 focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-brand-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400"
                                 @change="
                                     const file = $event.target.files[0];
                                     if(file){
@@ -154,6 +155,40 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            {{-- PENGATURAN TRANSAKSI & KOREKSI --}}
+            <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white">
+                        Pengaturan Transaksi & Koreksi
+                    </h3>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        Atur kebijakan perubahan data transaksi pada periode akuntansi yang telah ditutup.
+                    </p>
+                </div>
+
+                <div
+                    class="flex items-start justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-800/40 dark:bg-amber-950/20">
+                    <div>
+                        <label for="allow_edit_delete_closed_sub_period"
+                            class="font-medium text-gray-800 dark:text-white cursor-pointer">
+                            Izinkan Edit & Hapus Transaksi pada Sub Periode Tertutup (Mode Koreksi)
+                        </label>
+                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                            Jika diaktifkan, pengguna dapat mengubah atau menghapus transaksi meskipun sub periode sudah
+                            berstatus ditutup. Nonaktifkan kembali setelah proses koreksi selesai.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center pt-1">
+                        {{-- Hidden input wajib ada agar nilai '0' tetap terkirim saat checkbox tidak dicentang --}}
+                        <input type="hidden" name="allow_edit_delete_closed_sub_period" value="0">
+                        <input type="checkbox" id="allow_edit_delete_closed_sub_period"
+                            name="allow_edit_delete_closed_sub_period" value="1" @checked(old('allow_edit_delete_closed_sub_period', ($settings['ALLOW_EDIT_DELETE_CLOSED_SUB_PERIOD']->value ?? '0') == '1'))
+                            class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-800">
+                    </div>
                 </div>
             </div>
 

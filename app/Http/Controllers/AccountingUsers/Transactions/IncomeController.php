@@ -338,7 +338,7 @@ class IncomeController extends Controller
      * @return View
      * @throws Exception
      */
-    public function edit(string $id): View
+    public function edit(string $id): View|RedirectResponse
     {
         $userId = Auth::id();
 
@@ -382,6 +382,12 @@ class IncomeController extends Controller
 
         $selectedDebitCoaId = $selectedDebitLine?->chart_of_account_id;
         $selectedCreditCoaId = $selectedCreditLine?->chart_of_account_id;
+
+        if ($transaction->subPeriod?->is_closed && ! \App\Helpers\SettingHelper::allowEditDeleteClosedSubPeriod()) {
+            return redirect()
+                ->route('user.transactions.incomes.index')
+                ->with('error', 'Sub periode sudah ditutup. Aktifkan mode koreksi terlebih dahulu untuk mengedit transaksi ini.');
+        }
 
         return view('pages.menus.user.transactions.incomes.edit', compact(
             'transaction',

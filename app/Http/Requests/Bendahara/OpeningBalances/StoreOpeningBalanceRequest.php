@@ -25,8 +25,8 @@ class StoreOpeningBalanceRequest extends FormRequest
             'chart_of_account_id' => 'required|exists:chart_of_accounts,id',
             'sub_period_id'       => 'required|exists:sub_periods,id',
             'balance_type'        => 'required|in:DEBIT,CREDIT',
-            'amount'              => 'required|numeric|min:0', // Ini adalah saldo sisa/akhir periode lalu
-            'additional_amount'   => 'nullable|numeric|min:0', // Ini adalah saldo tambahan baru
+            'amount'              => 'required|numeric', // Ini adalah saldo sisa/akhir periode lalu
+            'additional_amount'   => 'nullable|numeric', // Ini adalah saldo tambahan baru
         ];
     }
 
@@ -46,9 +46,7 @@ class StoreOpeningBalanceRequest extends FormRequest
             'balance_type.in'              => 'Tipe saldo harus DEBIT atau CREDIT.',
             'amount.required'              => 'Jumlah saldo harus diisi.',
             'amount.numeric'               => 'Jumlah saldo harus berupa angka.',
-            'amount.min'                   => 'Jumlah saldo tidak boleh negatif.',
             'additional_amount.numeric'    => 'Jumlah tambahan harus berupa angka.',
-            'additional_amount.min'        => 'Jumlah tambahan tidak boleh negatif.',
         ];
     }
 }

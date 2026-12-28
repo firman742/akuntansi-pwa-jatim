@@ -26,6 +26,9 @@ class UpdateIncomeService extends TransactionBaseService
     public function handle(Transaction $transaction, array $data): Transaction
     {
         return DB::transaction(function () use ($transaction, $data) {
+            // Ensure the transaction can be modified via the service's rules (e.g., not closed, not finalized).
+            $this->ensureTransactionCanBeModified($transaction);
+
             $oldAmount = (float) $transaction->gross_amount;
 
             // 1. ROLLBACK JURNAL & COA BALANCE LAMA

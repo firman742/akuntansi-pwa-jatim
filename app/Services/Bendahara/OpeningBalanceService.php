@@ -247,9 +247,16 @@ class OpeningBalanceService extends BaseService
 
             $totalAmount = (float) $data['amount'] + (float) ($data['additional_amount'] ?? 0);
 
-            if ($totalAmount <= 0) {
-                throw new Exception('Total saldo harus lebih dari 0.');
-            }
+            /**
+             * ----------------------------------------------------------------------
+             * VALIDASI TOTAL SALDO
+             * ----------------------------------------------------------------------
+             * Validasi ini dihapus karena ada kasus di mana saldo awal bisa minus, karena mengikuti sisa saldo dari periode sebelumnya. Misalnya, jika ada akun yang memiliki saldo negatif di akhir periode sebelumnya, maka saldo awal di periode baru bisa saja negatif.
+             * ----------------------------------------------------------------------
+             */
+            // if ($totalAmount <= 0) {
+            //     throw new Exception('Total saldo harus lebih dari 0.');
+            // }
 
             // ================= 1. CREATE OPENING BALANCE =================
             $openingBalance = OpeningBalance::create([

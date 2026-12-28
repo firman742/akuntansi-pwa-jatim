@@ -104,11 +104,11 @@
 
                                 <!-- Debit -->
                                 <td class="px-6 py-2.5 text-right font-medium text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-800"
-                                    x-text="row.debit > 0 ? formatCurrency(row.debit) : (row.credit > 0 ? '' : '')"></td>
+                                    x-text="row.debit != 0 ? formatCurrency(row.debit) : (row.credit != 0 ? '' : '')"></td>
 
                                 <!-- Kredit -->
                                 <td class="px-6 py-2.5 text-right font-medium text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-800"
-                                    x-text="row.credit > 0 ? formatCurrency(row.credit) : (row.debit > 0 ? '' : '')"></td>
+                                    x-text="row.credit != 0 ? formatCurrency(row.credit) : (row.debit != 0 ? '' : '')"></td>
 
                                 <!-- Action -->
                                 <td class="px-4 py-2 text-center">

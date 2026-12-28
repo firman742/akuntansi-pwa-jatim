@@ -27,9 +27,12 @@ class UpdateExpenseService extends TransactionBaseService
     public function handle(string $id, array $data): Transaction
     {
         return DB::transaction(function () use ($id, $data) {
+
             $transaction = Transaction::with(['transactionLines.chartOfAccount', 'period', 'subPeriod', 'journal.details'])
                 ->lockForUpdate()
                 ->findOrFail($id);
+
+            $this->ensureTransactionCanBeModified($transaction);
 
             $oldStatus = $transaction->status->value;
             $newStatus = $data['status'] ?? TransactionStatus::DRAFT->value;

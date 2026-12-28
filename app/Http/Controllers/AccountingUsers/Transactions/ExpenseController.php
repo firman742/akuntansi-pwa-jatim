@@ -318,7 +318,7 @@ class ExpenseController extends Controller
      * @return View
      * @throws Exception
      */
-    public function edit(string $id): View
+    public function edit(string $id): View|RedirectResponse
     {
         $userId = Auth::id();
 
@@ -393,6 +393,12 @@ class ExpenseController extends Controller
         $existingReceiptUrl = $transaction->receipt_url;
         $existingReceiptName = $existingReceiptPath ? basename($existingReceiptPath) : '';
         $isExistingImage = $existingReceiptPath && preg_match('/\.(jpg|jpeg|png|webp)$/i', $existingReceiptPath);
+
+        if ($transaction->subPeriod?->is_closed && ! \App\Helpers\SettingHelper::allowEditDeleteClosedSubPeriod()) {
+            return redirect()
+                ->route('user.transactions.expenses.index')
+                ->with('error', 'Sub periode sudah ditutup. Aktifkan mode koreksi terlebih dahulu untuk mengedit transaksi ini.');
+        }
 
         return view('pages.menus.user.transactions.expenses.edit', compact(
             'transaction',

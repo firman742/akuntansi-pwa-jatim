@@ -36,8 +36,12 @@
         $initialCashName = collect($cashCoas)->firstWhere('coa_id', $selectedDebitCoaId);
         $initialCashLabel = $initialCashName ? "{$initialCashName['coa_code']} - {$initialCashName['coa_name']}" : '-';
 
-        $initialIncomeCoa = $incomeCoas->firstWhere('id', $selectedCreditCoaId);
-        $initialIncomeCoaLabel = $initialIncomeCoa ? "{$initialIncomeCoa->code} - {$initialIncomeCoa->name}" : '-';
+        $incomeCoaOptions = $incomeCoas
+            ->map(fn($coa) => [
+                'id' => (string) $coa->id,
+                'label' => "{$coa->code} - {$coa->name}",
+            ])
+            ->values();
 
         $existingReceiptPath = $transaction->receipt_path;
         $existingReceiptUrl = $transaction->receipt_url;
@@ -45,15 +49,21 @@
         $isExistingImage = $existingReceiptPath && preg_match('/\.(jpg|jpeg|png|webp)$/i', $existingReceiptPath);
     @endphp
 
-    <div class="mx-auto pb-10" x-data="incomeForm(
-        @js($cashCoas),
-        @js($transaction->gross_amount),
-        @js($selectedDebitCoaId),
-        @js($transaction->transaction_date->format('Y-m-d')),
-        @js($transaction->description),
-        @js($existingReceiptUrl && $isExistingImage ? $existingReceiptUrl : null),
-        @js($existingReceiptName)
-    )" x-init="init()">
+    <div class="mx-auto pb-10" x-data="incomeForm({
+        cashCoas: @js($cashCoas),
+        incomeCoas: @js($incomeCoaOptions),
+        initialAmount: @js((float) $transaction->gross_amount),
+        currentAmount: @js((float) old('amount', $transaction->gross_amount)),
+        initialCash: @js((string) $selectedDebitCoaId),
+        initialIncomeCoa: @js((string) $selectedCreditCoaId),
+        currentIncomeCoa: @js((string) old('income_coa_id', $selectedCreditCoaId)),
+        initialDate: @js($transaction->transaction_date->format('Y-m-d')),
+        currentDate: @js(old('transaction_date', $transaction->transaction_date->format('Y-m-d'))),
+        initialDescription: @js($transaction->description),
+        currentDescription: @js(old('description', $transaction->description)),
+        initialReceiptPreview: @js($existingReceiptUrl && $isExistingImage ? $existingReceiptUrl : null),
+        initialReceiptName: @js($existingReceiptName)
+    })" x-init="init()">
 
         <form action="{{ route('user.transactions.incomes.update', $transaction->id) }}" method="POST"
             enctype="multipart/form-data">
@@ -63,7 +73,6 @@
             <input type="hidden" name="period_id" value="{{ $selectedPeriodId }}">
             <input type="hidden" name="sub_period_id" value="{{ $transaction->sub_period_id }}">
             <input type="hidden" name="coa_id" value="{{ $selectedDebitCoaId }}">
-            <input type="hidden" name="income_coa_id" value="{{ $selectedCreditCoaId }}">
 
             <div class="grid lg:grid-cols-3 gap-8 items-start">
                 <div class="lg:col-span-2 space-y-6">
@@ -92,8 +101,7 @@
                     {{-- KAS PENERIMA --}}
                     <x-common.component-card title="Kas Penerima" desc="Akun kas penerima (Terkunci)">
                         <div class="space-y-4">
-                            <x-form.select id="coa_id_disabled" name="coa_id_disabled"
-                                label="Akun Kas Penerima" disabled>
+                            <x-form.select id="coa_id_disabled" name="coa_id_disabled" label="Akun Kas Penerima" disabled>
                                 <option value="">-- Pilih Akun Kas --</option>
                                 @foreach ($cashCoas as $cash)
                                     <option value="{{ $cash['coa_id'] }}" @selected($selectedDebitCoaId == $cash['coa_id'])>
@@ -107,9 +115,11 @@
                     {{-- DETAIL PENERIMAAN --}}
                     <x-common.component-card title="Detail Penerimaan" desc="Ubah sumber penerimaan dan nominal">
                         <div class="space-y-5">
-                            <x-form.select name="income_coa_id_disabled" label="Akun Sumber Penerimaan (Terkunci)" disabled>
+                            <x-form.select id="income_coa_id" name="income_coa_id" label="Akun Sumber Penerimaan"
+                                x-model="selectedIncomeCoa" required>
+                                <option value="">-- Pilih Akun Sumber Penerimaan --</option>
                                 @foreach ($incomeCoas as $coa)
-                                    <option value="{{ $coa->id }}" @selected($selectedCreditCoaId == $coa->id)>
+                                    <option value="{{ $coa->id }}" @selected(old('income_coa_id', $selectedCreditCoaId) == $coa->id)>
                                         {{ $coa->code }} - {{ $coa->name }}
                                     </option>
                                 @endforeach
@@ -208,54 +218,126 @@
                 {{-- SUMMARY SIDEBAR --}}
                 <div class="lg:col-span-1">
                     <div
-                        class="sticky top-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm space-y-6">
-                        <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Ringkasan Perubahan</h3>
+                        class="sticky top-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm space-y-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Ringkasan Perubahan</h3>
+                            <span x-show="changedCount > 0" x-cloak
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                                x-text="changedCount + ' diubah'"></span>
+                            <span x-show="changedCount === 0"
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                Belum ada perubahan
+                            </span>
+                        </div>
 
-                        <div class="space-y-4 text-xs divide-y divide-slate-100 dark:divide-slate-700">
+                        <div class="space-y-3.5 text-xs divide-y divide-slate-100 dark:divide-slate-700">
                             {{-- Tanggal --}}
                             <div class="pt-3 first:pt-0 space-y-1">
-                                <span class="text-slate-500 font-medium block">Tanggal Transaksi:</span>
-                                <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                                    <span class="line-through text-slate-400" x-text="formatDate(initialDate)"></span>
-                                    <span>→</span>
-                                    <span class="font-bold text-emerald-600 dark:text-emerald-400"
-                                        x-text="formatDate(transactionDate)"></span>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-500 font-medium">Tanggal Transaksi</span>
+                                    <span x-show="isDateChanged" x-cloak
+                                        class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">Diubah</span>
                                 </div>
+                                <template x-if="isDateChanged">
+                                    <div class="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                                        <span class="line-through text-slate-400" x-text="formatDate(initialDate)"></span>
+                                        <span class="text-slate-400">→</span>
+                                        <span class="font-bold text-emerald-600 dark:text-emerald-400"
+                                            x-text="formatDate(transactionDate)"></span>
+                                    </div>
+                                </template>
+                                <template x-if="!isDateChanged">
+                                    <p class="font-medium text-slate-700 dark:text-slate-300"
+                                        x-text="formatDate(initialDate)"></p>
+                                </template>
+                            </div>
+
+                            {{-- Akun Sumber Penerimaan --}}
+                            <div class="pt-3 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-500 font-medium">Akun Sumber Penerimaan</span>
+                                    <span x-show="isIncomeCoaChanged" x-cloak
+                                        class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">Diubah</span>
+                                </div>
+                                <template x-if="isIncomeCoaChanged">
+                                    <div class="space-y-1 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 p-2 border border-amber-200/70 dark:border-amber-800/40">
+                                        <p class="line-through text-slate-400 truncate"
+                                            :title="getIncomeCoaLabel(initialIncomeCoa)"
+                                            x-text="'Lama: ' + getIncomeCoaLabel(initialIncomeCoa)"></p>
+                                        <p class="font-bold text-emerald-600 dark:text-emerald-400 truncate"
+                                            :title="getIncomeCoaLabel(selectedIncomeCoa)"
+                                            x-text="'Baru: ' + getIncomeCoaLabel(selectedIncomeCoa)"></p>
+                                    </div>
+                                </template>
+                                <template x-if="!isIncomeCoaChanged">
+                                    <p class="font-medium text-slate-700 dark:text-slate-300 truncate"
+                                        :title="getIncomeCoaLabel(initialIncomeCoa)"
+                                        x-text="getIncomeCoaLabel(initialIncomeCoa)"></p>
+                                </template>
                             </div>
 
                             {{-- Nominal --}}
                             <div class="pt-3 space-y-1">
-                                <span class="text-slate-500 font-medium block">Nominal Penerimaan:</span>
-                                <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                                    <span class="line-through text-slate-400"
-                                        x-text="'Rp ' + format(initialAmount)"></span>
-                                    <span>→</span>
-                                    <span class="font-bold text-emerald-600 dark:text-emerald-400"
-                                        x-text="'Rp ' + format(amount)"></span>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-500 font-medium">Nominal Penerimaan</span>
+                                    <span x-show="isAmountChanged" x-cloak
+                                        class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">Diubah</span>
                                 </div>
+                                <template x-if="isAmountChanged">
+                                    <div class="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                                        <span class="line-through text-slate-400"
+                                            x-text="'Rp ' + format(initialAmount)"></span>
+                                        <span class="text-slate-400">→</span>
+                                        <span class="font-bold text-emerald-600 dark:text-emerald-400"
+                                            x-text="'Rp ' + format(amount)"></span>
+                                    </div>
+                                </template>
+                                <template x-if="!isAmountChanged">
+                                    <p class="font-medium text-slate-700 dark:text-slate-300"
+                                        x-text="'Rp ' + format(initialAmount)"></p>
+                                </template>
                             </div>
 
                             {{-- Deskripsi --}}
                             <div class="pt-3 space-y-1">
-                                <span class="text-slate-500 font-medium block">Deskripsi:</span>
-                                <p class="text-slate-500 italic truncate" x-text="'Lama: ' + initialDescription"></p>
-                                <p class="font-semibold text-slate-800 dark:text-slate-200 line-clamp-2"
-                                    x-text="'Baru: ' + description"></p>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-500 font-medium">Deskripsi</span>
+                                    <span x-show="isDescriptionChanged" x-cloak
+                                        class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">Diubah</span>
+                                </div>
+                                <template x-if="isDescriptionChanged">
+                                    <div class="space-y-1">
+                                        <p class="text-slate-400 line-through italic line-clamp-2"
+                                            x-text="initialDescription"></p>
+                                        <p class="font-semibold text-emerald-600 dark:text-emerald-400 line-clamp-2"
+                                            x-text="description || '-'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="!isDescriptionChanged">
+                                    <p class="font-medium text-slate-700 dark:text-slate-300 line-clamp-2"
+                                        x-text="initialDescription || '-'"></p>
+                                </template>
                             </div>
 
-                            {{-- Info Tetap (Terkunci) --}}
+                            {{-- Bukti Transaksi --}}
                             <div class="pt-3 space-y-1">
-                                <span class="text-slate-500 font-medium block">Sub Periode (Tetap):</span>
-                                <span
-                                    class="font-medium text-slate-700 dark:text-slate-300">{{ $initialSubPeriodName }}</span>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-500 font-medium">Bukti Transaksi</span>
+                                    <span x-show="isReceiptChanged" x-cloak
+                                        class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">File Baru</span>
+                                </div>
+                                <p class="font-medium truncate"
+                                    :class="isReceiptChanged ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-700 dark:text-slate-300'"
+                                    x-text="recieptFileName ? recieptFileName : 'Tidak ada lampiran'"></p>
                             </div>
 
-                            <div class="pt-3 space-y-1">
-                                <span class="text-slate-500 font-medium block">Akun Kas & Sumber (Tetap):</span>
-                                <span class="font-medium text-slate-700 dark:text-slate-300 block truncate"
-                                    title="{{ $initialCashLabel }}">Kas: {{ $initialCashLabel }}</span>
-                                <span class="font-medium text-slate-700 dark:text-slate-300 block truncate"
-                                    title="{{ $initialIncomeCoaLabel }}">Sumber: {{ $initialIncomeCoaLabel }}</span>
+                            {{-- Info Terkunci --}}
+                            <div class="pt-3 space-y-1.5 bg-slate-50/70 dark:bg-slate-900/40 -mx-2 px-2 py-2.5 rounded-xl">
+                                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Data Terkunci</span>
+                                <div class="space-y-1 text-slate-600 dark:text-slate-400">
+                                    <p class="truncate"><span class="text-slate-400">Sub Periode:</span> {{ $initialSubPeriodName }}</p>
+                                    <p class="truncate" title="{{ $initialCashLabel }}"><span class="text-slate-400">Kas:</span> {{ $initialCashLabel }}</p>
+                                </div>
                             </div>
                         </div>
 
@@ -271,25 +353,57 @@
 
     @push('scripts')
         <script>
-            function incomeForm(cashCoas = [], initialAmount = 0, initialCash = '', initialDate = '', initialDescription = '',
-                initialReceiptPreview = null, initialReceiptName = '') {
+            function incomeForm(config) {
                 return {
-                    cashCoas: cashCoas,
-                    selectedCash: initialCash,
-                    amount: initialAmount,
-                    initialAmount: initialAmount,
-                    initialDate: initialDate,
-                    initialDescription: initialDescription,
-                    transactionDate: initialDate,
-                    description: initialDescription,
-                    displayAmount: 'Rp ' + new Intl.NumberFormat('id-ID').format(initialAmount),
-                    recieptPreview: initialReceiptPreview,
-                    recieptFileName: initialReceiptName,
+                    cashCoas: config.cashCoas || [],
+                    incomeCoas: config.incomeCoas || [],
+                    selectedCash: config.initialCash || '',
+                    initialIncomeCoa: String(config.initialIncomeCoa || ''),
+                    selectedIncomeCoa: String(config.currentIncomeCoa || ''),
+                    initialAmount: Number(config.initialAmount) || 0,
+                    amount: Number(config.currentAmount) || 0,
+                    initialDate: config.initialDate || '',
+                    transactionDate: config.currentDate || '',
+                    initialDescription: config.initialDescription || '',
+                    description: config.currentDescription || '',
+                    displayAmount: 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(config.currentAmount) || 0),
+                    initialReceiptName: config.initialReceiptName || '',
+                    recieptPreview: config.initialReceiptPreview || null,
+                    recieptFileName: config.initialReceiptName || '',
+                    hasNewReceiptFile: false,
 
                     init() {
                         if (!this.selectedCash && this.cashCoas.length > 0) {
                             this.selectedCash = this.cashCoas[0].coa_id;
                         }
+                    },
+                    get isDateChanged() {
+                        return this.transactionDate !== this.initialDate;
+                    },
+                    get isIncomeCoaChanged() {
+                        return String(this.selectedIncomeCoa) !== String(this.initialIncomeCoa);
+                    },
+                    get isAmountChanged() {
+                        return Number(this.amount) !== Number(this.initialAmount);
+                    },
+                    get isDescriptionChanged() {
+                        return (this.description || '').trim() !== (this.initialDescription || '').trim();
+                    },
+                    get isReceiptChanged() {
+                        return this.hasNewReceiptFile;
+                    },
+                    get changedCount() {
+                        return [
+                            this.isDateChanged,
+                            this.isIncomeCoaChanged,
+                            this.isAmountChanged,
+                            this.isDescriptionChanged,
+                            this.isReceiptChanged,
+                        ].filter(Boolean).length;
+                    },
+                    getIncomeCoaLabel(id) {
+                        const found = this.incomeCoas.find(item => String(item.id) === String(id));
+                        return found ? found.label : '-';
                     },
                     inputAmount(event) {
                         const raw = String(event.target.value).replace(/\D/g, '');
@@ -302,7 +416,7 @@
                     },
                     formatDate(dateStr) {
                         if (!dateStr) return '-';
-                        return new Date(dateStr).toLocaleDateString('id-ID', {
+                        return new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric'
@@ -312,6 +426,7 @@
                         const file = event.target.files[0];
                         if (file) {
                             this.recieptFileName = file.name;
+                            this.hasNewReceiptFile = true;
                             if (file.type.startsWith('image/')) {
                                 const reader = new FileReader();
                                 reader.onload = (e) => {
@@ -326,6 +441,7 @@
                     removeFile() {
                         this.recieptFileName = '';
                         this.recieptPreview = null;
+                        this.hasNewReceiptFile = false;
                         const fileInput = document.getElementById('receipt_file');
                         if (fileInput) {
                             fileInput.value = '';
